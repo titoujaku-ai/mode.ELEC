@@ -1,0 +1,28 @@
+name: Compiler le mod
+on: [push, workflow_dispatch]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Preparer le MDK Forge
+        run: |
+          unzip -q electricite_francaise_1.20.1.zip
+          curl -fsSL -o mdk.zip https://maven.minecraftforge.net/net/minecraftforge/forge/1.20.1-47.3.0/forge-1.20.1-47.3.0-mdk.zip
+          unzip -q mdk.zip -d mdk
+          rm -rf mdk/src
+          cp -r elecfr/src mdk/src
+          sed -i 's/^mod_id=.*/mod_id=elecfr/; s/^mod_group_id=.*/mod_group_id=fr.elecfr/; s/^mod_version=.*/mod_version=1.0.0/' mdk/gradle.properties
+      - name: Compiler
+        run: |
+          cd mdk
+          chmod +x gradlew
+          ./gradlew build --no-daemon
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mod-electricite-francaise
+          path: mdk/build/libs/*.jar
